@@ -229,6 +229,7 @@ class minPCA():
             _, eigvecs_pooled = torch.linalg.eigh(cov_pooled)  # ascending order, real by construction
             v_pooled = eigvecs_pooled[:, -self.n_components_:].flip(dims=[1])
             pool_score = _get_score(v_pooled, self.params_, self.function_)
+            print(f"Pool PCA score: {pool_score:.3f}, minPCA score: {best_score:.3f}")
             if pool_score < best_score:
                 if verbose: print(f"\tPool PCA improves score from {best_score:.3f} to {pool_score:.3f}. Using pool PCA solution.")
                 best_v = v_pooled
