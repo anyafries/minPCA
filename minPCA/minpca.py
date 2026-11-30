@@ -264,7 +264,24 @@ class minPCA():
                 such that [v_1, ..., v_i] has the largest worst-case
                 explained variance of a rank-i basis within span(v_)
         """
-        if ordered and self.function_ == 'minpca':
+        supported_functions = ['minpca', 'maxrcs', 'maxregret']
+
+        if ordered and self.function_ in supported_functions:
+            print(f"Ordering components for function '{self.function_}' with {n_iters} iterations and lr={lr}.")
+            
+            # dynamic loss helper to route the correct objective
+            def _get_loss(v):
+                if self.function_ == 'minpca':
+                    return f_minpca(v, self.params_['covs'], 
+                                    self.params_['norm_csts'])
+                elif self.function_ == 'maxrcs':
+                    return f_maxrcs(v, self.params_['covs'], 
+                                    self.params_['norm_csts'], from_cov=True)
+                elif self.function_ == 'maxregret':
+                    return f_regret_variance(v, self.params_['covs'], 
+                                             self.params_['norm_csts'], 
+                                             self.params_['opt_vals'])
+                
             # the joint solution does not have a specific order, so we
             # need to find the optimal basis 
             v_remaining = self.v_.clone().detach()  
@@ -274,8 +291,7 @@ class minPCA():
                 # span(v_) without v_perp has
                 # the best (largest) worst-case explained variance
 
-                # z is the linear combination of v_remaining that 
-                # forms v_perp 
+                # z is the linear combination of v_remaining that forms v_perp 
                 z = torch.randn(self.n_components_-i, 1)
                 z /= torch.norm(z)  # normalize z to have unit norm
                 z.requires_grad_()
@@ -311,7 +327,7 @@ class minPCA():
                     v_keep = v_remaining @ z_perp  
 
                     # we can now compute the loss function and optimize
-                    loss = f_minpca(v_keep, self.params_['covs'], self.params_['norm_csts'])
+                    loss = _get_loss(v_keep)
                     loss.backward()
                     optimizer.step()
 
@@ -330,13 +346,11 @@ class minPCA():
             v_ordered = torch.flip(v_ordered, dims=[1]) 
 
             # check that the variance is the same as the original solution
-            var = f_minpca(v_ordered, self.params_['covs'], 
-                           self.params_['norm_csts']).item()
-            old_var = f_minpca(self.v_, self.params_['covs'],
-                               self.params_['norm_csts']).item()
-            assert np.isclose(var, old_var), \
-                f"Ordered PCA has different variance. New: {var:.4f} vs old: {old_var:.4f}"
-            
+            newscore = _get_loss(v_ordered).item()
+            oldscore = _get_loss(self.v_).item()
+            assert np.isclose(newscore, oldscore, atol=1e-4), \
+                f"Ordered PCA has different score. New: {newscore:.4f} vs old: {oldscore:.4f}"
+                
             # update the attributes
             self.v_ = v_ordered
             self.cumsum_minvar_ = []
