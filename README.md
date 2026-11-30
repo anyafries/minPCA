@@ -32,7 +32,7 @@ from minPCA.utils import get_random_covs
 
 Set-up 
 ```python
-p = 20              # number of covariances
+p = 20              # number of covariates
 n_components = 5    # true rank of covariance
 n_envs = 5          # number of environments
 n = 5000            # number of observations to draw
@@ -50,7 +50,7 @@ Solve minPCA
 * argument `norm` can be set to True or False for the normalized versions (default)
 * to fit empirical losses, simply use the empirical covariances as input to `fit()`.
 ```python
-minpca = minPCA(n_components=n_components, function='maxreconstruction')
+minpca = minPCA(n_components=n_components, function='maxrcs')
 minpca = minpca.fit(covs)
 
 # errors/variance on the covariance matrices
